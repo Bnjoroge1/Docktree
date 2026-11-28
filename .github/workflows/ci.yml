@@ -13,7 +13,7 @@ permissions:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-latest
+    runs-on: checklane-4vcpu
     steps:
     - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
     - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
@@ -32,7 +32,7 @@ jobs:
       run: go test -race -count=1 ./...
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: checklane-4vcpu
     steps:
     - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
     - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
@@ -44,7 +44,7 @@ jobs:
         version: latest
   generated:
     name: Generated workflows
-    runs-on: ubuntu-latest
+    runs-on: checklane-4vcpu
     steps:
     - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
     - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
