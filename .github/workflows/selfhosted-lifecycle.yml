@@ -1,0 +1,54 @@
+name: selfhosted-lifecycle
+# Temporary probe branch (sh-e2e/*): exercises the self-hosted runner
+# lifecycle. Triggered by a push to the branch so no default-branch change
+# and no workflow_dispatch are needed. The cache key is the branch name, so
+# the second push to the same branch is the cache-hit run.
+on:
+  push:
+    branches: ["sh-e2e/**"]
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: [self-hosted, preloop-ubuntu-24.04-2vcpu-4gb]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore cache
+        id: restore
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/selfhosted-e2e
+          key: selfhosted-${{ github.ref_name }}
+      - name: CACHE-HIT
+        if: steps.restore.outputs.cache-hit == 'true'
+        run: |
+          echo "cache-hit=true"
+          ls -l ~/.cache/selfhosted-e2e
+      - name: CACHE-MISS
+        if: steps.restore.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/selfhosted-e2e
+          head -c 1048576 /dev/urandom > ~/.cache/selfhosted-e2e/blob
+          date -u > ~/.cache/selfhosted-e2e/stamp
+      - name: Logs and annotations
+        run: |
+          echo "host=$(uname -n)"
+          echo "::notice title=lifecycle::notice from $(uname -n)"
+          echo "::warning file=README.md,line=1::expected warning annotation"
+          {
+            echo "## selfhosted lifecycle"
+            echo "- host: $(uname -n)"
+            echo "- cache hit: ${{ steps.restore.outputs.cache-hit }}"
+            echo "- run: ${{ github.run_id }} attempt ${{ github.run_attempt }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifecycle-${{ github.run_id }}
+          path: ~/.cache/selfhosted-e2e/stamp
+      - name: Expected failure
+        continue-on-error: true
+        run: |
+          echo "::error title=expected-failure::this step is expected to fail"
+          exit 1
